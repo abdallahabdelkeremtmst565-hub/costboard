@@ -9,8 +9,6 @@ Factories and finance teams usually get cost reporting in one of two ways: a spr
 - what is the unit cost of each product, against its budget
 - where do we land over the months, not just this one
 
-![CostBoard dashboard](dashboard.png)
-
 ## The data on the page is dummy
 
 Every figure is invented for the demo, and the page says so in the header and the footer. There is no real company, product or cost data anywhere in this repository. The five products, six months and 150 cost lines are generated numbers, built to look like a normal industrial cost sheet: material, labor, overhead, energy and packaging, per product, per month, actual against budget.
