@@ -2,6 +2,8 @@
 
 A product cost and variance dashboard you can open in a browser with no install, no server and no account. One HTML file, one CSV, nothing else.
 
+![CostBoard dashboard](https://github.com/user-attachments/assets/49047a31-486b-4c22-83fc-baa439727cd6)
+
 Factories and finance teams usually get cost reporting in one of two ways: a spreadsheet nobody else can read, or a BI licence. This is the middle ground. It answers the four questions a cost meeting actually asks:
 
 - what did we spend, against what we planned
