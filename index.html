@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CostBoard - product cost and variance dashboard</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#15181f; --muted:#68707f; --line:#e4e7ec;
+    --accent:#1f5eff; --over:#c0392b; --under:#0b7a4b; --chip:#eef2ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:20px 28px}
+  .head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  h1{font-size:22px;margin:0;letter-spacing:-.2px}
+  .sub{color:var(--muted);font-size:13px}
+  .chip{background:var(--chip);color:#334;border-radius:999px;padding:4px 11px;font-size:12px;font-weight:600}
+  main{max-width:1180px;margin:0 auto;padding:22px 20px 40px}
+  .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+  label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+  select{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);min-width:170px}
+  .spacer{flex:1}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .kpi .lbl{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+  .kpi .note{font-size:12px;color:var(--muted);margin-top:4px}
+  .over{color:var(--over)} .under{color:var(--under)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h2{font-size:14px;margin:0 0 12px;font-weight:700}
+  .card h2 span{font-weight:500;color:var(--muted);font-size:12px;margin-left:8px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  th{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-weight:700}
+  tbody tr:hover{background:#fafbff}
+  tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
+  .num{font-variant-numeric:tabular-nums}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:8px}
+  .insight{font-size:13px;color:#3a4150;background:#f8f9fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0 0}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  footer{color:var(--muted);font-size:12px;margin-top:18px;text-align:center}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <h1>CostBoard</h1>
+    <span class="sub">Product cost and variance dashboard</span>
+    <span class="chip">Dummy data - demo only</span>
+  </div>
+</header>
+<main>
+  <div class="bar">
+    <label class="f">Month
+      <select id="fMonth"></select>
+    </label>
+    <label class="f">Product
+      <select id="fProduct"></select>
+    </label>
+    <div class="spacer"></div>
+    <span class="sub" id="scope"></span>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Variance by cost element <span>actual minus budget</span></h2>
+      <div id="chartEl"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:#c0392b"></i>over budget</span>
+        <span><i class="dot" style="background:#0b7a4b"></i>under budget</span>
+      </div>
+      <p class="insight" id="insight"></p>
+    </div>
+    <div class="card">
+      <h2>Actual vs budget by month <span>all selected products</span></h2>
+      <div id="chartMonth"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:#1f5eff"></i>actual</span>
+        <span><i class="dot" style="background:#c9d3ea"></i>budget</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Product cost detail <span>selected month(s), all figures in EGP</span></h2>
+    <div style="overflow-x:auto">
+      <table id="tbl">
+        <thead>
+          <tr>
+            <th>Product</th><th>Units</th><th>Material</th><th>Labor</th><th>Overhead</th>
+            <th>Energy</th><th>Packaging</th><th>Total actual</th><th>Unit cost</th>
+            <th>Unit budget</th><th>Variance</th><th>Var %</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Every figure on this page is invented for the demo. No real company, product or cost data is included.
+  </footer>
+</main>
+
+<script>
+const DATA = {"currency": "EGP", "note": "Dummy data. Every figure on this page is invented for the demo.", "months": ["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], "elements": ["material", "labor", "overhead", "energy", "packaging"], "products": [{"id": "VB-200", "name": "Valve body 2\""}, {"id": "GS-120", "name": "Gear set 120 mm"}, {"id": "SH-045", "name": "Shaft 45 mm"}, {"id": "BR-310", "name": "Bracket 310"}, {"id": "PK-500", "name": "Pump kit 500"}], "rows": [{"month": "2026-07", "product": "VB-200", "element": "material", "units": 2934, "actual": 280758.07, "budget": 275763.41}, {"month": "2026-07", "product": "VB-200", "element": "labor", "units": 2934, "actual": 96021.96, "budget": 97196.88}, {"month": "2026-07", "product": "VB-200", "element": "overhead", "units": 2934, "actual": 60033.51, "budget": 59979.99}, {"month": "2026-07", "product": "VB-200", "element": "energy", "units": 2934, "actual": 25468.8, "budget": 25673.23}, {"month": "2026-07", "product": "VB-200", "element": "packaging", "units": 2934, "actual": 14248.24, "budget": 14291.39}, {"month": "2026-07", "product": "GS-120", "element": "material", "units": 1548, "actual": 207718.74, "budget": 214854.34}, {"month": "2026-07", "product": "GS-120", "element": "labor", "units": 1548, "actual": 64397.06, "budget": 63953.28}, {"month": "2026-07", "product": "GS-120", "element": "overhead", "units": 1548, "actual": 43910.76, "budget": 41536.9}, {"month": "2026-07", "product": "GS-120", "element": "energy", "units": 1548, "actual": 18847.97, "budget": 18070.64}, {"month": "2026-07", "product": "GS-120", "element": "packaging", "units": 1548, "actual": 9030.55, "budget": 9170.75}, {"month": "2026-07", "product": "SH-045", "element": "material", "units": 3741, "actual": 139304.61, "budget": 144854.39}, {"month": "2026-07", "product": "SH-045", "element": "labor", "units": 3741, "actual": 59458.29, "budget": 60149.06}, {"month": "2026-07", "product": "SH-045", "element": "overhead", "units": 3741, "actual": 39103.7, "budget": 41268.88}, {"month": "2026-07", "product": "SH-045", "element": "energy", "units": 3741, "actual": 17568.18, "budget": 18210.74}, {"month": "2026-07", "product": "SH-045", "element": "packaging", "units": 3741, "actual": 11260.14, "budget": 11344.48}, {"month": "2026-07", "product": "BR-310", "element": "material", "units": 2588, "actual": 60449.3, "budget": 61937.53}, {"month": "2026-07", "product": "BR-310", "element": "labor", "units": 2588, "actual": 30876.64, "budget": 31604.53}, {"month": "2026-07", "product": "BR-310", "element": "overhead", "units": 2588, "actual": 20859.33, "budget": 20796.45}, {"month": "2026-07", "product": "BR-310", "element": "energy", "units": 2588, "actual": 10876.45, "budget": 10585.01}, {"month": "2026-07", "product": "BR-310", "element": "packaging", "units": 2588, "actual": 5032.07, "budget": 5110.14}, {"month": "2026-07", "product": "PK-500", "element": "material", "units": 737, "actual": 150594.66, "budget": 157157.86}, {"month": "2026-07", "product": "PK-500", "element": "labor", "units": 737, "actual": 43364.41, "budget": 42717.69}, {"month": "2026-07", "product": "PK-500", "element": "overhead", "units": 737, "actual": 29455.15, "budget": 29199.27}, {"month": "2026-07", "product": "PK-500", "element": "energy", "units": 737, "actual": 12524.93, "budget": 12811.26}, {"month": "2026-07", "product": "PK-500", "element": "packaging", "units": 737, "actual": 5984.15, "budget": 5965.09}, {"month": "2026-08", "product": "VB-200", "element": "material", "units": 3061, "actual": 321247.92, "budget": 299850.09}, {"month": "2026-08", "product": "VB-200", "element": "labor", "units": 3061, "actual": 99803.59, "budget": 103912.26}, {"month": "2026-08", "product": "VB-200", "element": "overhead", "units": 3061, "actual": 67377.8, "budget": 65058.13}, {"month": "2026-08", "product": "VB-200", "element": "energy", "units": 3061, "actual": 29970.34, "budget": 28364.06}, {"month": "2026-08", "product": "VB-200", "element": "packaging", "units": 3061, "actual": 15027.82, "budget": 15107.19}, {"month": "2026-08", "product": "GS-120", "element": "material", "units": 1198, "actual": 166019.22, "budget": 169725.03}, {"month": "2026-08", "product": "GS-120", "element": "labor", "units": 1198, "actual": 49148.06, "budget": 47989.55}, {"month": "2026-08", "product": "GS-120", "element": "overhead", "units": 1198, "actual": 31238.07, "budget": 31626.64}, {"month": "2026-08", "product": "GS-120", "element": "energy", "units": 1198, "actual": 15175.57, "budget": 14281.94}, {"month": "2026-08", "product": "GS-120", "element": "packaging", "units": 1198, "actual": 6936.88, "budget": 7007.11}, {"month": "2026-08", "product": "SH-045", "element": "material", "units": 4448, "actual": 182886.75, "budget": 172261.96}, {"month": "2026-08", "product": "SH-045", "element": "labor", "units": 4448, "actual": 69329.28, "budget": 70221.84}, {"month": "2026-08", "product": "SH-045", "element": "overhead", "units": 4448, "actual": 53706.33, "budget": 50055.87}, {"month": "2026-08", "product": "SH-045", "element": "energy", "units": 4448, "actual": 21320.11, "budget": 21774.19}, {"month": "2026-08", "product": "SH-045", "element": "packaging", "units": 4448, "actual": 12963.94, "budget": 13129.39}, {"month": "2026-08", "product": "BR-310", "element": "material", "units": 2591, "actual": 58754.36, "budget": 61298.8}, {"month": "2026-08", "product": "BR-310", "element": "labor", "units": 2591, "actual": 31125.53, "budget": 30940.79}, {"month": "2026-08", "product": "BR-310", "element": "overhead", "units": 2591, "actual": 22161.46, "budget": 21291.51}, {"month": "2026-08", "product": "BR-310", "element": "energy", "units": 2591, "actual": 10706.74, "budget": 10373.63}, {"month": "2026-08", "product": "BR-310", "element": "packaging", "units": 2591, "actual": 5257.63, "budget": 5236.78}, {"month": "2026-08", "product": "PK-500", "element": "material", "units": 822, "actual": 185984.8, "budget": 176498.91}, {"month": "2026-08", "product": "PK-500", "element": "labor", "units": 822, "actual": 45677.97, "budget": 47368.14}, {"month": "2026-08", "product": "PK-500", "element": "overhead", "units": 822, "actual": 31200.41, "budget": 32316.3}, {"month": "2026-08", "product": "PK-500", "element": "energy", "units": 822, "actual": 13380.56, "budget": 13611.25}, {"month": "2026-08", "product": "PK-500", "element": "packaging", "units": 822, "actual": 6250.14, "budget": 6442.76}, {"month": "2026-09", "product": "VB-200", "element": "material", "units": 2624, "actual": 243716.88, "budget": 246633.13}, {"month": "2026-09", "product": "VB-200", "element": "labor", "units": 2624, "actual": 91466.99, "budget": 88485.91}, {"month": "2026-09", "product": "VB-200", "element": "overhead", "units": 2624, "actual": 55138.6, "budget": 55481.14}, {"month": "2026-09", "product": "VB-200", "element": "energy", "units": 2624, "actual": 23676.44, "budget": 23264.96}, {"month": "2026-09", "product": "VB-200", "element": "packaging", "units": 2624, "actual": 12882.39, "budget": 13013.07}, {"month": "2026-09", "product": "GS-120", "element": "material", "units": 1620, "actual": 237389.78, "budget": 229570.57}, {"month": "2026-09", "product": "GS-120", "element": "labor", "units": 1620, "actual": 63852.35, "budget": 64769.67}, {"month": "2026-09", "product": "GS-120", "element": "overhead", "units": 1620, "actual": 46376.78, "budget": 43122.63}, {"month": "2026-09", "product": "GS-120", "element": "energy", "units": 1620, "actual": 18640.8, "budget": 19045.1}, {"month": "2026-09", "product": "GS-120", "element": "packaging", "units": 1620, "actual": 9602.3, "budget": 9983.01}, {"month": "2026-09", "product": "SH-045", "element": "material", "units": 4030, "actual": 154652.77, "budget": 148794.28}, {"month": "2026-09", "product": "SH-045", "element": "labor", "units": 4030, "actual": 67502.48, "budget": 66331.23}, {"month": "2026-09", "product": "SH-045", "element": "overhead", "units": 4030, "actual": 44568.68, "budget": 43694.61}, {"month": "2026-09", "product": "SH-045", "element": "energy", "units": 4030, "actual": 21102.77, "budget": 19747.45}, {"month": "2026-09", "product": "SH-045", "element": "packaging", "units": 4030, "actual": 11740.38, "budget": 12113.64}, {"month": "2026-09", "product": "BR-310", "element": "material", "units": 2305, "actual": 61662.01, "budget": 56353.97}, {"month": "2026-09", "product": "BR-310", "element": "labor", "units": 2305, "actual": 29054.45, "budget": 28245.22}, {"month": "2026-09", "product": "BR-310", "element": "overhead", "units": 2305, "actual": 18765.42, "budget": 18705.4}, {"month": "2026-09", "product": "BR-310", "element": "energy", "units": 2305, "actual": 9402.05, "budget": 9229.76}, {"month": "2026-09", "product": "BR-310", "element": "packaging", "units": 2305, "actual": 4332.68, "budget": 4479.72}, {"month": "2026-09", "product": "PK-500", "element": "material", "units": 700, "actual": 162197.12, "budget": 148698.04}, {"month": "2026-09", "product": "PK-500", "element": "labor", "units": 700, "actual": 42249.09, "budget": 40471.45}, {"month": "2026-09", "product": "PK-500", "element": "overhead", "units": 700, "actual": 28599.36, "budget": 28045.29}, {"month": "2026-09", "product": "PK-500", "element": "energy", "units": 700, "actual": 11738.1, "budget": 11700.41}, {"month": "2026-09", "product": "PK-500", "element": "packaging", "units": 700, "actual": 5393.42, "budget": 5498.09}, {"month": "2026-10", "product": "VB-200", "element": "material", "units": 3488, "actual": 359297.14, "budget": 341687.65}, {"month": "2026-10", "product": "VB-200", "element": "labor", "units": 3488, "actual": 115208.06, "budget": 119680.52}, {"month": "2026-10", "product": "VB-200", "element": "overhead", "units": 3488, "actual": 81583.8, "budget": 73953.75}, {"month": "2026-10", "product": "VB-200", "element": "energy", "units": 3488, "actual": 34605.85, "budget": 31923.72}, {"month": "2026-10", "product": "VB-200", "element": "packaging", "units": 3488, "actual": 16991.44, "budget": 17417.01}, {"month": "2026-10", "product": "GS-120", "element": "material", "units": 1333, "actual": 214015.18, "budget": 192702.5}, {"month": "2026-10", "product": "GS-120", "element": "labor", "units": 1333, "actual": 56495.39, "budget": 54311.44}, {"month": "2026-10", "product": "GS-120", "element": "overhead", "units": 1333, "actual": 37001.72, "budget": 36476.44}, {"month": "2026-10", "product": "GS-120", "element": "energy", "units": 1333, "actual": 15827.86, "budget": 15638.05}, {"month": "2026-10", "product": "GS-120", "element": "packaging", "units": 1333, "actual": 7781.41, "budget": 8192.28}, {"month": "2026-10", "product": "SH-045", "element": "material", "units": 4378, "actual": 183631.02, "budget": 171158.34}, {"month": "2026-10", "product": "SH-045", "element": "labor", "units": 4378, "actual": 67113.77, "budget": 69419.28}, {"month": "2026-10", "product": "SH-045", "element": "overhead", "units": 4378, "actual": 51921.1, "budget": 46754.41}, {"month": "2026-10", "product": "SH-045", "element": "energy", "units": 4378, "actual": 23349.71, "budget": 22086.58}, {"month": "2026-10", "product": "SH-045", "element": "packaging", "units": 4378, "actual": 13190.97, "budget": 13475.71}, {"month": "2026-10", "product": "BR-310", "element": "material", "units": 2776, "actual": 67054.58, "budget": 65468.91}, {"month": "2026-10", "product": "BR-310", "element": "labor", "units": 2776, "actual": 33154.12, "budget": 32898.2}, {"month": "2026-10", "product": "BR-310", "element": "overhead", "units": 2776, "actual": 22856.56, "budget": 21887.36}, {"month": "2026-10", "product": "BR-310", "element": "energy", "units": 2776, "actual": 11978.8, "budget": 10858.21}, {"month": "2026-10", "product": "BR-310", "element": "packaging", "units": 2776, "actual": 5323.52, "budget": 5503.29}, {"month": "2026-10", "product": "PK-500", "element": "material", "units": 851, "actual": 196378.76, "budget": 177858.93}, {"month": "2026-10", "product": "PK-500", "element": "labor", "units": 851, "actual": 49467.32, "budget": 49362.88}, {"month": "2026-10", "product": "PK-500", "element": "overhead", "units": 851, "actual": 33739.45, "budget": 32230.58}, {"month": "2026-10", "product": "PK-500", "element": "energy", "units": 851, "actual": 14113.48, "budget": 14191.93}, {"month": "2026-10", "product": "PK-500", "element": "packaging", "units": 851, "actual": 6673.37, "budget": 6930.21}, {"month": "2026-11", "product": "VB-200", "element": "material", "units": 3320, "actual": 352137.49, "budget": 319799.99}, {"month": "2026-11", "product": "VB-200", "element": "labor", "units": 3320, "actual": 115895.43, "budget": 113004.27}, {"month": "2026-11", "product": "VB-200", "element": "overhead", "units": 3320, "actual": 73466.02, "budget": 68072.28}, {"month": "2026-11", "product": "VB-200", "element": "energy", "units": 3320, "actual": 30760.18, "budget": 29429.1}, {"month": "2026-11", "product": "VB-200", "element": "packaging", "units": 3320, "actual": 16103.01, "budget": 16871.17}, {"month": "2026-11", "product": "GS-120", "element": "material", "units": 1519, "actual": 246497.51, "budget": 221036.37}, {"month": "2026-11", "product": "GS-120", "element": "labor", "units": 1519, "actual": 62768.11, "budget": 62699.49}, {"month": "2026-11", "product": "GS-120", "element": "overhead", "units": 1519, "actual": 44237.11, "budget": 41487.27}, {"month": "2026-11", "product": "GS-120", "element": "energy", "units": 1519, "actual": 19531.3, "budget": 18264.4}, {"month": "2026-11", "product": "GS-120", "element": "packaging", "units": 1519, "actual": 9047.28, "budget": 9355.43}, {"month": "2026-11", "product": "SH-045", "element": "material", "units": 4520, "actual": 191143.87, "budget": 169282.45}, {"month": "2026-11", "product": "SH-045", "element": "labor", "units": 4520, "actual": 71818.79, "budget": 74243.42}, {"month": "2026-11", "product": "SH-045", "element": "overhead", "units": 4520, "actual": 51752.28, "budget": 48591.22}, {"month": "2026-11", "product": "SH-045", "element": "energy", "units": 4520, "actual": 22920.49, "budget": 22020.37}, {"month": "2026-11", "product": "SH-045", "element": "packaging", "units": 4520, "actual": 12728.54, "budget": 13212.69}, {"month": "2026-11", "product": "BR-310", "element": "material", "units": 2831, "actual": 76378.16, "budget": 66535.3}, {"month": "2026-11", "product": "BR-310", "element": "labor", "units": 2831, "actual": 35480.41, "budget": 34298.65}, {"month": "2026-11", "product": "BR-310", "element": "overhead", "units": 2831, "actual": 24176.27, "budget": 23283.34}, {"month": "2026-11", "product": "BR-310", "element": "energy", "units": 2831, "actual": 12326.9, "budget": 11631.45}, {"month": "2026-11", "product": "BR-310", "element": "packaging", "units": 2831, "actual": 5461.34, "budget": 5657.67}, {"month": "2026-11", "product": "PK-500", "element": "material", "units": 677, "actual": 159124.48, "budget": 141585.87}, {"month": "2026-11", "product": "PK-500", "element": "labor", "units": 677, "actual": 38251.83, "budget": 38886.96}, {"month": "2026-11", "product": "PK-500", "element": "overhead", "units": 677, "actual": 27138.54, "budget": 26754.93}, {"month": "2026-11", "product": "PK-500", "element": "energy", "units": 677, "actual": 12295.16, "budget": 11546.32}, {"month": "2026-11", "product": "PK-500", "element": "packaging", "units": 677, "actual": 5033.02, "budget": 5259.4}, {"month": "2026-12", "product": "VB-200", "element": "material", "units": 3115, "actual": 348945.51, "budget": 291222.33}, {"month": "2026-12", "product": "VB-200", "element": "labor", "units": 3115, "actual": 103910.05, "budget": 107742.43}, {"month": "2026-12", "product": "VB-200", "element": "overhead", "units": 3115, "actual": 66736.1, "budget": 64494.86}, {"month": "2026-12", "product": "VB-200", "element": "energy", "units": 3115, "actual": 30284.5, "budget": 28504.3}, {"month": "2026-12", "product": "VB-200", "element": "packaging", "units": 3115, "actual": 14565.7, "budget": 15228.82}, {"month": "2026-12", "product": "GS-120", "element": "material", "units": 1545, "actual": 237384.9, "budget": 216212.47}, {"month": "2026-12", "product": "GS-120", "element": "labor", "units": 1545, "actual": 66109.47, "budget": 64938.15}, {"month": "2026-12", "product": "GS-120", "element": "overhead", "units": 1545, "actual": 42188.96, "budget": 40687.46}, {"month": "2026-12", "product": "GS-120", "element": "energy", "units": 1545, "actual": 20268.77, "budget": 18749.36}, {"month": "2026-12", "product": "GS-120", "element": "packaging", "units": 1545, "actual": 8538.82, "budget": 9032.18}, {"month": "2026-12", "product": "SH-045", "element": "material", "units": 4348, "actual": 190537.6, "budget": 161097.46}, {"month": "2026-12", "product": "SH-045", "element": "labor", "units": 4348, "actual": 67477.14, "budget": 67759.05}, {"month": "2026-12", "product": "SH-045", "element": "overhead", "units": 4348, "actual": 51931.01, "budget": 47366.42}, {"month": "2026-12", "product": "SH-045", "element": "energy", "units": 4348, "actual": 23682.13, "budget": 22296.55}, {"month": "2026-12", "product": "SH-045", "element": "packaging", "units": 4348, "actual": 11855.15, "budget": 12753.82}, {"month": "2026-12", "product": "BR-310", "element": "material", "units": 2217, "actual": 56612.5, "budget": 52127.18}, {"month": "2026-12", "product": "BR-310", "element": "labor", "units": 2217, "actual": 25669.42, "budget": 26127.95}, {"month": "2026-12", "product": "BR-310", "element": "overhead", "units": 2217, "actual": 19179.25, "budget": 18012.15}, {"month": "2026-12", "product": "BR-310", "element": "energy", "units": 2217, "actual": 9323.4, "budget": 8868.05}, {"month": "2026-12", "product": "BR-310", "element": "packaging", "units": 2217, "actual": 4085.84, "budget": 4393.3}, {"month": "2026-12", "product": "PK-500", "element": "material", "units": 643, "actual": 156925.69, "budget": 136918.37}, {"month": "2026-12", "product": "PK-500", "element": "labor", "units": 643, "actual": 38030.79, "budget": 36599.12}, {"month": "2026-12", "product": "PK-500", "element": "overhead", "units": 643, "actual": 27625.25, "budget": 24484.6}, {"month": "2026-12", "product": "PK-500", "element": "energy", "units": 643, "actual": 11859.77, "budget": 10886.52}, {"month": "2026-12", "product": "PK-500", "element": "packaging", "units": 643, "actual": 4933.84, "budget": 5247.28}]};
+
+const money = n => n.toLocaleString("en-US",{minimumFractionDigits:0,maximumFractionDigits:0});
+const money2 = n => n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = n => (n>=0?"+":"") + n.toFixed(1) + "%";
+
+function sum(rows, key){ return rows.reduce((a,r)=>a+r[key],0); }
+
+function filtered(){
+  const m = document.getElementById("fMonth").value;
+  const p = document.getElementById("fProduct").value;
+  return DATA.rows.filter(r => (m==="all" || r.month===m) && (p==="all" || r.product===p));
+}
+
+function byElement(rows){
+  const out = {};
+  DATA.elements.forEach(e => out[e] = {actual:0,budget:0});
+  rows.forEach(r => { out[r.element].actual += r.actual; out[r.element].budget += r.budget; });
+  return out;
+}
+
+function renderKpis(rows){
+  const actual = sum(rows,"actual"), budget = sum(rows,"budget");
+  const variance = actual - budget;
+  const varPct = budget ? variance/budget*100 : 0;
+  // units: count once per product-month, not once per element row
+  const seen = new Set(); let units = 0;
+  rows.forEach(r => { const k = r.month+"|"+r.product; if(!seen.has(k)){ seen.add(k); units += r.units; } });
+  const unitCost = units ? actual/units : 0;
+  const unitBudget = units ? budget/units : 0;
+  const els = byElement(rows);
+  let topEl = null, topVar = 0;
+  for (const e in els){ const v = els[e].actual - els[e].budget; if (Math.abs(v) > Math.abs(topVar)){ topVar = v; topEl = e; } }
+
+  const cls = variance > 0 ? "over" : "under";
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><div class="lbl">Actual cost</div><div class="val num">${money(actual)}</div>
+      <div class="note">EGP, budget ${money(budget)}</div></div>
+    <div class="kpi"><div class="lbl">Variance</div><div class="val num ${cls}">${variance>=0?"+":""}${money(variance)}</div>
+      <div class="note ${cls}">${pct(varPct)} against budget</div></div>
+    <div class="kpi"><div class="lbl">Unit cost</div><div class="val num">${money2(unitCost)}</div>
+      <div class="note">budget ${money2(unitBudget)} per unit</div></div>
+    <div class="kpi"><div class="lbl">Largest driver</div><div class="val" style="font-size:20px;text-transform:capitalize">${topEl||"-"}</div>
+      <div class="note ${topVar>0?"over":"under"}">${topVar>=0?"+":""}${money(topVar)} EGP</div></div>`;
+}
+
+function renderElements(rows){
+  const els = byElement(rows);
+  const items = DATA.elements.map(e => ({e, v: els[e].actual - els[e].budget}));
+  const max = Math.max(...items.map(i=>Math.abs(i.v)), 1);
+  const W = 480, rowH = 34, labelW = 92, valW = 96;
+  const barMax = W - labelW - valW;
+  let svg = `<svg viewBox="0 0 ${W} ${items.length*rowH+8}" width="100%" role="img" aria-label="variance by cost element">`;
+  items.forEach((it,i) => {
+    const y = i*rowH + 6;
+    const w = Math.max(2, Math.abs(it.v)/max*barMax);
+    const color = it.v >= 0 ? "#c0392b" : "#0b7a4b";
+    svg += `<text x="0" y="${y+15}" font-size="12.5" fill="#15181f" text-transform="capitalize">${it.e}</text>`;
+    svg += `<rect x="${labelW}" y="${y+3}" width="${w}" height="16" rx="3" fill="${color}"/>`;
+    svg += `<text x="${labelW+w+8}" y="${y+15}" font-size="12.5" fill="#68707f" class="num">${it.v>=0?"+":""}${money(it.v)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chartEl").innerHTML = svg;
+
+  const totalVar = items.reduce((a,i)=>a+i.v,0);
+  const worst = items.slice().sort((a,b)=>Math.abs(b.v)-Math.abs(a.v))[0];
+  const share = totalVar ? Math.abs(worst.v/totalVar*100) : 0;
+  const dir = worst.v > 0 ? "overspend" : "saving";
+  document.getElementById("insight").textContent =
+    `${worst.e.charAt(0).toUpperCase()+worst.e.slice(1)} is the largest single driver: ${share.toFixed(0)}% of the net ${dir} in this selection.`;
+}
+
+function renderMonths(rows){
+  const months = DATA.months;
+  const agg = months.map(m => {
+    const rs = rows.filter(r=>r.month===m);
+    return {m, a: sum(rs,"actual"), b: sum(rs,"budget")};
+  });
+  const max = Math.max(...agg.map(x=>Math.max(x.a,x.b)), 1);
+  const W=480, H=210, padB=26, padL=6, gap=10;
+  const bw = (W - padL*2 - gap*(months.length-1)) / months.length / 2;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="actual vs budget by month">`;
+  agg.forEach((x,i)=>{
+    const x0 = padL + i*(bw*2+gap);
+    const ha = (x.a/max)*(H-padB-10), hb = (x.b/max)*(H-padB-10);
+    svg += `<rect x="${x0}" y="${H-padB-ha}" width="${bw}" height="${ha}" rx="3" fill="#1f5eff"/>`;
+    svg += `<rect x="${x0+bw+2}" y="${H-padB-hb}" width="${bw}" height="${hb}" rx="3" fill="#c9d3ea"/>`;
+    svg += `<text x="${x0+bw}" y="${H-8}" font-size="10.5" fill="#68707f" text-anchor="middle">${x.m.slice(5)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("chartMonth").innerHTML = svg;
+}
+
+function renderTable(rows){
+  const tbody = document.querySelector("#tbl tbody");
+  const tfoot = document.querySelector("#tbl tfoot");
+  tbody.innerHTML = ""; tfoot.innerHTML = "";
+  const perProduct = DATA.products.map(p => {
+    const rs = rows.filter(r=>r.product===p.id);
+    if (!rs.length) return null;
+    const el = byElement(rs);
+    const seen = new Set(); let units = 0;
+    rs.forEach(r=>{ const k=r.month; if(!seen.has(k)){ seen.add(k); units += r.units; } });
+    const actual = sum(rs,"actual"), budget = sum(rs,"budget");
+    return {p, units, el, actual, budget, variance: actual-budget};
+  }).filter(Boolean);
+
+  let totA=0, totB=0, totU=0;
+  perProduct.forEach(row => {
+    const v = row.variance, vp = row.budget ? v/row.budget*100 : 0;
+    const cls = v>0?"over":"under";
+    totA+=row.actual; totB+=row.budget; totU+=row.units;
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td><strong>${row.p.id}</strong> <span style="color:#68707f">${row.p.name}</span></td>
+        <td class="num">${money(row.units)}</td>
+        <td class="num">${money(row.el.material.actual)}</td>
+        <td class="num">${money(row.el.labor.actual)}</td>
+        <td class="num">${money(row.el.overhead.actual)}</td>
+        <td class="num">${money(row.el.energy.actual)}</td>
+        <td class="num">${money(row.el.packaging.actual)}</td>
+        <td class="num"><strong>${money(row.actual)}</strong></td>
+        <td class="num">${money2(row.units?row.actual/row.units:0)}</td>
+        <td class="num">${money2(row.units?row.budget/row.units:0)}</td>
+        <td class="num ${cls}">${v>=0?"+":""}${money(v)}</td>
+        <td class="num ${cls}">${pct(vp)}</td>
+      </tr>`);
+  });
+  const v = totA-totB;
+  tfoot.innerHTML = `<tr>
+      <td>Total</td><td class="num">${money(totU)}</td>
+      <td colspan="5"></td>
+      <td class="num">${money(totA)}</td>
+      <td class="num">${money2(totU?totA/totU:0)}</td>
+      <td class="num">${money2(totU?totB/totU:0)}</td>
+      <td class="num ${v>0?'over':'under'}">${v>=0?"+":""}${money(v)}</td>
+      <td class="num ${v>0?'over':'under'}">${pct(totB?v/totB*100:0)}</td></tr>`;
+}
+
+function render(){
+  const rows = filtered();
+  const m = document.getElementById("fMonth").value;
+  const p = document.getElementById("fProduct").value;
+  const scopeBits = [];
+  scopeBits.push(m==="all" ? "all 6 months" : m);
+  scopeBits.push(p==="all" ? "all 5 products" : p);
+  document.getElementById("scope").textContent = "showing " + scopeBits.join(" / ") + " - " + rows.length + " cost lines";
+  renderKpis(rows); renderElements(rows); renderMonths(rows); renderTable(rows);
+}
+
+function init(){
+  const fm = document.getElementById("fMonth");
+  fm.innerHTML = `<option value="all">All months</option>` + DATA.months.map(m=>`<option value="${m}">${m}</option>`).join("");
+  const fp = document.getElementById("fProduct");
+  fp.innerHTML = `<option value="all">All products</option>` + DATA.products.map(p=>`<option value="${p.id}">${p.id} - ${p.name}</option>`).join("");
+  fm.onchange = render; fp.onchange = render;
+  render();
+}
+init();
+</script>
+</body>
+</html>
